@@ -1,0 +1,6 @@
+{
+  "name": "Block Tracker",
+  "description": "Offline medical school lecture and study material tracker with Excel/CSV import, status tracking, notes, unified material library, global search, and exam countdown.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

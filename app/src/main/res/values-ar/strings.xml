@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Block Tracker</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_subjects">المواد</string>
+    <string name="nav_material">الملفات</string>
+    <string name="action_search">بحث</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_toggle_theme">تبديل المظهر</string>
+    <string name="search_placeholder">ابحث في المحاضرات، المواد، الملاحظات، والملفات…</string>
+    <string name="search_empty_prompt">ابحث في جميع محتويات البلوك</string>
+    <string name="search_no_results">لا توجد نتائج مطابقة</string>
+    <string name="exam_set_date_prompt">حدّد موعد الاختبار</string>
+    <string name="exam_set_date_subtitle">اضغط لبدء العدّ التنازلي للاختبار</string>
+    <string name="overall_progress_title">التقدم العام</string>
+    <string name="empty_home_title">ابدأ بلوكك الدراسي هنا</string>
+    <string name="empty_home_subtitle">استورد جدول المحاضرات من Excel أو CSV، أو أضف أول محاضرة يدوياً.</string>
+    <string name="empty_subjects_title">لا توجد مواد بعد</string>
+    <string name="empty_subjects_subtitle">تُنشأ المواد تلقائياً عند استيراد جدول، أو يمكنك إضافة مادة أدناه.</string>
+    <string name="empty_materials_title">مكتبة الملفات فارغة</string>
+    <string name="empty_materials_subtitle">أرفق ملفات PDF أو صور شرائح أو روابط أو ملخصات نصية لأي مادة أو محاضرة.</string>
+    <string name="widget_name">Block Tracker</string>
+    <string name="widget_description">تابع العدّ التنازلي للاختبار ونسبة تقدمك في البلوك من الشاشة الرئيسية.</string>
+</resources>

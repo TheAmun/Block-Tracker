@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">Block Tracker</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_subjects">Subjects</string>
+    <string name="nav_material">Material</string>
+
+    <string name="action_search">Search</string>
+    <string name="action_import_excel">Import Excel / CSV</string>
+    <string name="action_add_lecture">Add Lecture</string>
+    <string name="action_add_subject">Add Subject</string>
+    <string name="action_add_material">Add Material</string>
+    <string name="action_sort">Sort</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_back">Navigate back</string>
+    <string name="action_close">Close</string>
+    <string name="action_toggle_theme">Toggle appearance</string>
+
+    <string name="status_not_studied">Not studied</string>
+    <string name="status_studied">Studied</string>
+    <string name="status_revised">Revised</string>
+
+    <string name="type_lecture">Lecture</string>
+    <string name="type_lab">Lab</string>
+
+    <string name="material_all">All</string>
+    <string name="material_pdf">PDF</string>
+    <string name="material_image">Image</string>
+    <string name="material_link">Link</string>
+    <string name="material_text">Text</string>
+
+    <string name="exam_countdown_title">Exam Countdown</string>
+    <string name="exam_set_date_prompt">Set your block exam date</string>
+    <string name="exam_set_date_subtitle">Tap to pick a date and track days left</string>
+    <string name="overall_progress_title">Block Progress</string>
+
+    <string name="search_placeholder">Search lectures, subjects, notes, materials…</string>
+    <string name="search_empty_prompt">Search across your entire block</string>
+    <string name="search_no_results">No matches found</string>
+
+    <string name="empty_home_title">Your study block is ready</string>
+    <string name="empty_home_subtitle">Import your schedule from an Excel (.xlsx) or CSV file, or add lectures manually to start tracking.</string>
+    <string name="empty_subjects_title">No subjects yet</string>
+    <string name="empty_subjects_subtitle">Subjects are created automatically when you import a schedule, or you can add one now.</string>
+    <string name="empty_materials_title">No study materials yet</string>
+    <string name="empty_materials_subtitle">Attach PDFs, histology or anatomy images, reference links, or quick text notes to any lecture or subject.</string>
+    <string name="widget_name">Block Tracker</string>
+    <string name="widget_description">Track your exam countdown and overall block study progress from your home screen.</string>
+</resources>
