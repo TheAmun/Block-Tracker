@@ -160,7 +160,7 @@ html, body {
 
 .top-bar-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -183,7 +183,7 @@ html, body {
 .top-bar-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
@@ -196,14 +196,22 @@ button {
   color: inherit;
 }
 
+button svg,
+a svg,
+.pill svg,
+.chip svg {
+  flex-shrink: 0;
+}
+
 .icon-btn {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--ink);
+  flex-shrink: 0;
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
@@ -241,13 +249,15 @@ button {
   color: var(--on-primary);
   font-weight: 600;
   font-size: 14px;
-  padding: 13px 16px;
-  border-radius: 16px;
+  padding: 11px 16px;
+  border-radius: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 48px;
+  min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: opacity 0.15s ease, transform 0.12s ease;
 }
 
@@ -267,13 +277,15 @@ button {
   border: 1px solid var(--border);
   font-weight: 600;
   font-size: 14px;
-  padding: 12px 16px;
-  border-radius: 16px;
+  padding: 10px 15px;
+  border-radius: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 48px;
+  min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
@@ -287,27 +299,31 @@ button {
   color: var(--on-primary-container);
   font-weight: 600;
   font-size: 13px;
-  padding: 9px 14px;
+  padding: 8px 13px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 38px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-danger {
   background: var(--error);
   color: #FFFFFF;
   font-weight: 600;
-  font-size: 14px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  min-height: 44px;
+  font-size: 13.5px;
+  padding: 10px 15px;
+  border-radius: 13px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-text {
@@ -316,10 +332,12 @@ button {
   font-size: 14px;
   padding: 8px 12px;
   border-radius: 10px;
-  min-height: 40px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-text.danger {
@@ -330,15 +348,21 @@ button {
 .main-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 16px calc(var(--nav-height) + var(--safe-bottom) + 92px);
+  padding: 6px 16px calc(var(--nav-height) + var(--safe-bottom) + 96px);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/* CRITICAL for iOS Safari: prevent flex-column children (chips, cards, buttons) from squishing vertically */
+.main-content > * {
+  flex-shrink: 0;
+}
+
 .main-content.detail-mode {
-  padding-bottom: calc(var(--safe-bottom) + 88px);
+  padding-bottom: calc(var(--safe-bottom) + 92px);
 }
 
 /* Cards */
@@ -536,29 +560,33 @@ button {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Status Selector Segmented Control */
 .status-selector {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
   background: var(--surface-variant);
   padding: 4px;
   border-radius: 14px;
 }
 
 .status-btn {
-  padding: 9px 6px;
+  padding: 8px 4px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 38px;
+  min-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -645,13 +673,26 @@ button {
   transform: scale(0.9);
 }
 
-/* Filter Chips */
+/* Filter Chips (Edge-to-edge smooth horizontal scroll, never squished on iOS) */
+.filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .chip-row {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 0;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 16px;
+  margin-inline: -16px;
+  width: calc(100% + 32px);
+  flex-shrink: 0;
   scrollbar-width: none;
 }
 
@@ -662,22 +703,29 @@ button {
 .chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 13px;
+  padding: 8px 14px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.2;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--ink);
   white-space: nowrap;
-  min-height: 36px;
-  flex-shrink: 0;
+  min-height: 38px;
+  flex: 0 0 auto;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.chip:active {
+  transform: scale(0.96);
 }
 
 .chip.selected {
   background: var(--primary-container);
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
   color: var(--on-primary-container);
   font-weight: 600;
 }
@@ -701,21 +749,28 @@ button {
 
 .phase-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   background: var(--surface-variant);
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 13px;
   margin-bottom: 10px;
 }
 
 .phase-tab {
-  padding: 8px 6px;
+  padding: 9px 6px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-muted);
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phase-tab.active {
@@ -728,20 +783,28 @@ button {
 .quick-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .quick-actions .btn-primary {
-  flex: 1.15;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 11px 10px;
+  font-size: 13.5px;
+  min-height: 46px;
 }
 
 .quick-actions .btn-outline {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 11px 10px;
+  font-size: 13.5px;
+  min-height: 46px;
 }
 
 .square-icon-btn {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1102,6 +1165,8 @@ button {
 .sheet-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 18px;
 }

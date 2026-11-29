@@ -338,11 +338,11 @@ export function showAddMaterialModal(ctx, defaultSubjectId = null, defaultLectur
     `
     <h2 class="sheet-title">${escapeHtml(s.addMaterial)}</h2>
     <form id="mat-form" class="col" style="gap:12px;">
-      <div class="phase-tabs" style="grid-template-columns:repeat(4,1fr);margin-bottom:0;">
-        <button type="button" class="phase-tab" data-mtype="PDF">${escapeHtml(s.materialPdf)}</button>
-        <button type="button" class="phase-tab" data-mtype="IMAGE">${escapeHtml(s.materialImage)}</button>
-        <button type="button" class="phase-tab active" data-mtype="LINK">${escapeHtml(s.materialLink)}</button>
-        <button type="button" class="phase-tab" data-mtype="TEXT">${escapeHtml(s.materialText)}</button>
+      <div class="phase-tabs" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0;">
+        <button type="button" class="phase-tab" data-mtype="PDF">${icon('filePdf', 14)}<span>${escapeHtml(s.materialPdf)}</span></button>
+        <button type="button" class="phase-tab" data-mtype="IMAGE">${icon('image', 14)}<span>${escapeHtml(s.materialImage)}</span></button>
+        <button type="button" class="phase-tab active" data-mtype="LINK">${icon('link', 14)}<span>${escapeHtml(s.materialLink)}</span></button>
+        <button type="button" class="phase-tab" data-mtype="TEXT">${icon('text', 14)}<span>${escapeHtml(s.materialText)}</span></button>
       </div>
       <div>
         <label class="field-label" for="mat-subject">${escapeHtml(s.subjectLabel)}</label>

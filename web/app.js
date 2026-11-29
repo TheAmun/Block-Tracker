@@ -486,15 +486,15 @@ function renderPomodoroCard(boundLectureId = null) {
             </div>
           ` : ''}
 
-          <div class="row" style="justify-content:center;gap:8px;margin-top:2px;">
-            <button type="button" class="btn-primary" id="pomo-start-pause" style="min-width:128px;">
+          <div class="row-wrap" style="justify-content:center;gap:8px;margin-top:2px;">
+            <button type="button" class="btn-primary" id="pomo-start-pause" style="padding-inline:22px;">
               ${icon(p.running ? 'pause' : 'play', 17)} ${escapeHtml(p.running ? str.pomodoroPause : str.pomodoroStart)}
             </button>
-            <button type="button" class="btn-outline" id="pomo-reset" aria-label="${escapeHtml(str.pomodoroReset)}">
+            <button type="button" class="btn-outline" id="pomo-reset" style="width:44px;padding:0;" aria-label="${escapeHtml(str.pomodoroReset)}">
               ${icon('reset', 17)}
             </button>
             ${p.phase === 'FOCUS' && (boundLectureId != null || p.targetLectureId != null) ? `
-              <button type="button" class="btn-tonal" id="pomo-finish-log" style="min-height:48px;">
+              <button type="button" class="btn-tonal" id="pomo-finish-log" style="min-height:44px;">
                 ${icon('check', 16)} ${escapeHtml(str.pomodoroFinishLog)}
               </button>
             ` : ''}
@@ -753,7 +753,7 @@ function renderHomeView() {
             </span>
           </div>
         </div>
-        <div class="row" style="gap:6px;">
+        <div class="row" style="gap:6px;flex-shrink:0;">
           ${hasDrive ? `
             <button type="button" class="btn-tonal" id="home-drive-sync" ${state.isSyncingDrive ? 'disabled' : ''}>
               ${icon('sync', 15)} ${escapeHtml(state.isSyncingDrive ? str.driveSyncing : str.driveSyncNow)}
@@ -773,7 +773,7 @@ function renderHomeView() {
       <div class="empty-icon-circle">${icon('subjects', 28)}</div>
       <strong style="font-size:17px;">${escapeHtml(str.emptyHomeTitle)}</strong>
       <p class="muted" style="font-size:13.5px;margin:0;max-width:340px;line-height:1.45;">${escapeHtml(str.emptyHomeSubtitle)}</p>
-      <div class="row" style="margin-top:6px;gap:10px;">
+      <div class="row-wrap" style="justify-content:center;margin-top:6px;gap:10px;">
         <button type="button" class="btn-primary" id="empty-import-btn">${icon('upload', 17)} ${escapeHtml(str.importFile)}</button>
         <button type="button" class="btn-outline" id="empty-add-btn">${icon('plus', 17)} ${escapeHtml(str.addManually)}</button>
       </div>
@@ -849,17 +849,15 @@ function renderSubjectsView() {
   }
 
   return `
-    <div class="row-between">
-      <div class="chip-row flex-1">
-        ${[
-          ['CUSTOM', str.subjectSortCustom],
-          ['NAME', str.subjectSortName],
-          ['LEAST_DONE', str.subjectSortLeastDone],
-          ['MOST_DONE', str.subjectSortMostDone]
-        ].map(([key, label]) => `
-          <button type="button" class="chip ${sortMode === key ? 'selected' : ''}" data-subj-sort="${key}">${escapeHtml(label)}</button>
-        `).join('')}
-      </div>
+    <div class="chip-row">
+      ${[
+        ['CUSTOM', str.subjectSortCustom],
+        ['NAME', str.subjectSortName],
+        ['LEAST_DONE', str.subjectSortLeastDone],
+        ['MOST_DONE', str.subjectSortMostDone]
+      ].map(([key, label]) => `
+        <button type="button" class="chip ${sortMode === key ? 'selected' : ''}" data-subj-sort="${key}">${escapeHtml(label)}</button>
+      `).join('')}
     </div>
 
     ${sorted.map((sub, idx) => {
@@ -869,13 +867,13 @@ function renderSubjectsView() {
 
       return `
         <article class="card clickable ${isSelected ? 'selected' : ''}" data-subject-card="${sub.id}">
-          <div class="row-between" style="margin-bottom:10px;">
-            <div class="row flex-1">
+          <div class="row-between" style="margin-bottom:10px;gap:6px;">
+            <div class="row flex-1" style="min-width:0;">
               <span class="dot" style="width:12px;height:12px;background:${color};"></span>
               <strong class="text-truncate" style="font-size:16px;">${escapeHtml(sub.name)}</strong>
             </div>
             ${!state.selectionMode ? `
-              <div class="row" style="gap:2px;" data-stop-card>
+              <div class="row" style="gap:2px;flex-shrink:0;" data-stop-card>
                 ${sortMode === 'CUSTOM' ? `
                   <button type="button" class="icon-btn" style="width:34px;height:34px;${idx === 0 ? 'opacity:0.3;' : ''}" data-subj-up="${sub.id}" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">${icon('arrowUp', 16)}</button>
                   <button type="button" class="icon-btn" style="width:34px;height:34px;${idx === sorted.length - 1 ? 'opacity:0.3;' : ''}" data-subj-down="${sub.id}" ${idx === sorted.length - 1 ? 'disabled' : ''} aria-label="Move down">${icon('arrowDown', 16)}</button>
@@ -941,9 +939,8 @@ function renderSubjectDetailView() {
       </div>
     </section>
 
-    <div class="row-between" style="gap:8px;">
-      <span class="muted" style="font-size:12.5px;font-weight:600;padding-inline:2px;">${escapeHtml(str.lecturesCount(sortedLecs.length))}</span>
-      <div class="chip-row" style="justify-content:flex-end;">
+    <div class="filter-stack">
+      <div class="chip-row">
         <button type="button" class="chip ${state.flaggedOnlyInSubject ? 'amber-selected' : ''}" id="subj-flagged-chip">
           ${icon(state.flaggedOnlyInSubject ? 'flagFilled' : 'flag', 14)}
           ${escapeHtml(stats.flagged > 0 ? str.flaggedChipCount(stats.flagged) : str.flaggedFilterLabel)}
@@ -955,6 +952,9 @@ function renderSubjectDetailView() {
         ].map(([key, label]) => `
           <button type="button" class="chip ${sortMode === key ? 'selected' : ''}" data-lec-sort="${key}">${escapeHtml(label)}</button>
         `).join('')}
+      </div>
+      <div class="row-between" style="padding-inline:2px;">
+        <span class="muted" style="font-size:12.5px;font-weight:600;">${escapeHtml(str.lecturesCount(sortedLecs.length))}</span>
       </div>
     </div>
 
@@ -1015,7 +1015,7 @@ function renderLectureDetailView() {
     </section>
 
     <section class="card">
-      <div class="row-between" style="margin-bottom:10px;">
+      <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
         <strong style="font-size:15.5px;">${escapeHtml(str.studyMaterialsHeader(attached.length))}</strong>
         <button type="button" class="btn-tonal" id="lec-add-mat-btn">${icon('plus', 15)} ${escapeHtml(str.addMaterial)}</button>
       </div>
@@ -1289,41 +1289,43 @@ function renderMaterialView() {
 
   // Matches Android MaterialLibraryScreen.kt: Type filter row FIRST (with icons), Subject filter row SECOND (with color dots + counts), then X items label
   return `
-    <div class="chip-row">
-      ${[
-        ['ALL', null, str.allTypes],
-        ['PDF', 'filePdf', str.materialPdf],
-        ['IMAGE', 'image', str.materialImage],
-        ['LINK', 'link', str.materialLink],
-        ['TEXT', 'text', str.materialText]
-      ].map(([key, ic, label]) => `
-        <button type="button" class="chip ${state.materialFilterType === key ? 'selected' : ''}" data-mat-type-filter="${key}">
-          ${ic ? icon(ic, 14) : ''} ${escapeHtml(label)}
-        </button>
-      `).join('')}
-    </div>
-
-    ${sortedSubjects.length > 0 ? `
+    <div class="filter-stack">
       <div class="chip-row">
-        <button type="button" class="chip ${state.materialFilterSubjectId == null ? 'selected' : ''}" data-mat-subj-filter="">
-          ${escapeHtml(str.allSubjects)}
-        </button>
-        ${sortedSubjects.map((sub) => {
-          const matCount = state.materials.filter((m) => m.subjectId === sub.id).length;
-          const color = getSubjectColor(sub.colorIndex, dark);
-          return `
-            <button type="button" class="chip ${state.materialFilterSubjectId === sub.id ? 'selected' : ''}" data-mat-subj-filter="${sub.id}">
-              <span class="dot" style="width:7px;height:7px;background:${color};"></span>
-              ${escapeHtml(sub.name)}${matCount > 0 ? ` (${matCount})` : ''}
-            </button>
-          `;
-        }).join('')}
+        ${[
+          ['ALL', null, str.allTypes],
+          ['PDF', 'filePdf', str.materialPdf],
+          ['IMAGE', 'image', str.materialImage],
+          ['LINK', 'link', str.materialLink],
+          ['TEXT', 'text', str.materialText]
+        ].map(([key, ic, label]) => `
+          <button type="button" class="chip ${state.materialFilterType === key ? 'selected' : ''}" data-mat-type-filter="${key}">
+            ${ic ? icon(ic, 14) : ''}<span>${escapeHtml(label)}</span>
+          </button>
+        `).join('')}
       </div>
-    ` : ''}
 
-    <div class="row-between" style="padding-inline:2px;">
-      <span class="muted" style="font-size:12.5px;font-weight:600;">${escapeHtml(str.itemsCount(filtered.length))}</span>
-      ${hasFilters ? `<button type="button" class="btn-text" id="mat-reset-inline" style="min-height:28px;padding:2px 6px;font-size:12.5px;">${escapeHtml(str.actionResetFilters)}</button>` : ''}
+      ${sortedSubjects.length > 0 ? `
+        <div class="chip-row">
+          <button type="button" class="chip ${state.materialFilterSubjectId == null ? 'selected' : ''}" data-mat-subj-filter="">
+            <span>${escapeHtml(str.allSubjects)}</span>
+          </button>
+          ${sortedSubjects.map((sub) => {
+            const matCount = state.materials.filter((m) => m.subjectId === sub.id).length;
+            const color = getSubjectColor(sub.colorIndex, dark);
+            return `
+              <button type="button" class="chip ${state.materialFilterSubjectId === sub.id ? 'selected' : ''}" data-mat-subj-filter="${sub.id}">
+                <span class="dot" style="width:7px;height:7px;background:${color};"></span>
+                <span>${escapeHtml(sub.name)}${matCount > 0 ? ` (${matCount})` : ''}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      <div class="row-between" style="padding-inline:2px;">
+        <span class="muted" style="font-size:12.5px;font-weight:600;">${escapeHtml(str.itemsCount(filtered.length))}</span>
+        ${hasFilters ? `<button type="button" class="btn-text" id="mat-reset-inline" style="min-height:28px;padding:2px 6px;font-size:12.5px;">${escapeHtml(str.actionResetFilters)}</button>` : ''}
+      </div>
     </div>
 
     ${filtered.length === 0 ? `
@@ -1331,7 +1333,7 @@ function renderMaterialView() {
         <div class="empty-icon-circle">${icon('material', 28)}</div>
         <strong style="font-size:16.5px;">${escapeHtml(state.materials.length > 0 && hasFilters ? str.noMaterialsMatchFilters : str.emptyMaterialsTitle)}</strong>
         <p class="muted" style="font-size:13.5px;margin:0;max-width:340px;line-height:1.45;">${escapeHtml(str.emptyMaterialsSubtitle)}</p>
-        <div class="row" style="margin-top:6px;gap:10px;">
+        <div class="row-wrap" style="justify-content:center;margin-top:6px;gap:10px;">
           ${hasFilters ? `<button type="button" class="btn-tonal" id="mat-reset-filters">${escapeHtml(str.actionResetFilters)}</button>` : ''}
           <button type="button" class="btn-primary" id="mat-empty-add-btn">${icon('plus', 16)} ${escapeHtml(str.addMaterial)}</button>
         </div>
