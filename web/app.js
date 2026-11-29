@@ -38,6 +38,8 @@ import {
   showConfirmModal,
   showDriveSyncModal,
   showExamCountdownModal,
+  showImportGuideModal,
+  showImportResultModal,
   showMaterialViewerModal,
   showSubjectModal,
   wireModalBackdropDismiss
@@ -89,7 +91,26 @@ const state = {
 let pomoInterval = null;
 let notesSaveTimer = null;
 let toastTimer = null;
+let activeThumbUrls = [];
 const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function revokeThumbUrls() {
+  for (const url of activeThumbUrls) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+  activeThumbUrls = [];
+}
+
+function registerThumbUrl(blob) {
+  if (!(blob instanceof Blob)) return null;
+  const url = URL.createObjectURL(blob);
+  activeThumbUrls.push(url);
+  return url;
+}
 
 // ---- Helpers ----
 
@@ -320,31 +341,37 @@ function resetPomo() {
 
 // ---- Google Sheets Sync ----
 
-async function syncDriveNow(showUpToDateToast = false) {
+async function syncDriveNow(showFeedback = false) {
   const url = (state.settings.driveSheetUrl || '').trim();
   if (!url || state.isSyncingDrive) return;
   state.isSyncingDrive = true;
   render();
+  let syncSummary = null;
+  let hasChanges = false;
   try {
     const parsed = await fetchGoogleSheetParsed(url);
-    const summary = await commitParsedSpreadsheet(parsed, true);
+    syncSummary = await commitParsedSpreadsheet(parsed, true);
     await saveSettings({
       driveLastSyncMillis: Date.now(),
       driveLastSyncError: null
     });
-    const hasChanges = summary.importedLectures > 0 || summary.updatedLectures > 0 ||
-      summary.importedMaterials > 0 || summary.updatedMaterials > 0;
-    if (hasChanges) {
-      toast(s().msgImportDone(summary));
-    } else if (showUpToDateToast) {
-      toast(s().msgDriveUpToDate);
-    }
+    hasChanges = syncSummary.importedLectures > 0 || syncSummary.updatedLectures > 0 ||
+      syncSummary.importedMaterials > 0 || syncSummary.updatedMaterials > 0;
   } catch (err) {
     await saveSettings({ driveLastSyncError: err.message || 'Sync failed' });
-    if (showUpToDateToast) toast(err.message || 'Sync failed');
+    if (showFeedback) toast(err.message || 'Sync failed');
   } finally {
     state.isSyncingDrive = false;
     await reload();
+    if (syncSummary) {
+      if (hasChanges && showFeedback) {
+        showImportResultModal(makeCtx(), syncSummary);
+      } else if (hasChanges) {
+        toast(s().msgImportDone(syncSummary));
+      } else if (showFeedback) {
+        toast(s().msgDriveUpToDate);
+      }
+    }
   }
 }
 
@@ -561,13 +588,17 @@ function renderTopBar() {
 
   topBar.className = 'top-bar';
 
+  const dark = isDarkTheme();
+
   if (state.selectedLectureId != null) {
     const lec = lectureById(state.selectedLectureId);
+    const sub = lec ? subjectById(lec.subjectId) : null;
+    const subColor = sub ? getSubjectColor(sub.colorIndex, dark) : 'var(--ink)';
     topBar.innerHTML = `
       <div class="top-bar-left">
         <button type="button" class="icon-btn" id="nav-back-btn" aria-label="${escapeHtml(str.actionBack)}">${icon('back', 22)}</button>
         <div class="top-bar-title-group">
-          <h1 class="top-bar-title" style="font-size:18px;">${escapeHtml(lec ? lec.name : '')}</h1>
+          <h1 class="top-bar-title" style="font-size:18px;color:${subColor};">${escapeHtml(sub ? sub.name : (lec ? lec.name : ''))}</h1>
         </div>
       </div>
       <div class="top-bar-actions">
@@ -577,6 +608,7 @@ function renderTopBar() {
           </button>
           <button type="button" class="icon-btn" id="detail-edit-btn" aria-label="${escapeHtml(str.actionEdit)}">${icon('edit', 19)}</button>
           <button type="button" class="icon-btn danger" id="detail-delete-btn" aria-label="${escapeHtml(str.actionDelete)}">${icon('trash', 19)}</button>
+          <button type="button" class="icon-btn" id="open-search-btn" aria-label="${escapeHtml(str.actionSearch)}">${icon('search', 19)}</button>
         ` : ''}
       </div>
     `;
@@ -585,14 +617,17 @@ function renderTopBar() {
 
   if (state.selectedSubjectId != null) {
     const sub = subjectById(state.selectedSubjectId);
+    const subColor = sub ? getSubjectColor(sub.colorIndex, dark) : 'var(--primary)';
     topBar.innerHTML = `
       <div class="top-bar-left">
         <button type="button" class="icon-btn" id="nav-back-btn" aria-label="${escapeHtml(str.actionBack)}">${icon('back', 22)}</button>
-        <div class="top-bar-title-group">
+        <div class="row flex-1" style="min-width:0;gap:8px;">
+          <span class="dot" style="width:11px;height:11px;background:${subColor};"></span>
           <h1 class="top-bar-title" style="font-size:19px;">${escapeHtml(sub ? sub.name : '')}</h1>
         </div>
       </div>
       <div class="top-bar-actions">
+        ${sub ? `<button type="button" class="icon-btn" id="subj-detail-rename-btn" aria-label="${escapeHtml(str.renameSubject)}">${icon('edit', 19)}</button>` : ''}
         <button type="button" class="icon-btn" id="toggle-select-btn" aria-label="Select">${icon('checklist', 20)}</button>
         <button type="button" class="icon-btn" id="open-search-btn" aria-label="${escapeHtml(str.actionSearch)}">${icon('search', 20)}</button>
       </div>
@@ -618,6 +653,7 @@ function renderTopBar() {
     </div>
     <div class="top-bar-actions">
       ${showSelectOnTab ? `<button type="button" class="icon-btn" id="toggle-select-btn" aria-label="Select">${icon('checklist', 20)}</button>` : ''}
+      ${state.activeTab === 'HOME' ? `<button type="button" class="icon-btn" id="home-backup-btn" aria-label="${escapeHtml(str.backupRestoreTitle)}">${icon('backup', 19)}</button>` : ''}
       <button type="button" class="lang-pill-btn" id="lang-toggle-btn" aria-label="Language">${escapeHtml(str.toggleLabel)}</button>
       <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Theme">${icon(themeIcon, 20)}</button>
       <button type="button" class="icon-btn" id="open-search-btn" aria-label="${escapeHtml(str.actionSearch)}">${icon('search', 20)}</button>
@@ -780,8 +816,8 @@ function renderHomeView() {
       <button type="button" class="btn-outline" id="home-add-lec-btn">
         ${icon('plus', 17)} ${escapeHtml(str.addLecture)}
       </button>
-      <button type="button" class="square-icon-btn" id="home-backup-btn" aria-label="${escapeHtml(str.backupRestoreTitle)}">
-        ${icon('backup', 20)}
+      <button type="button" class="square-icon-btn" id="home-import-guide-btn" aria-label="${escapeHtml(str.importGuideTitle)}">
+        ${icon('info', 20)}
       </button>
     </section>
 
@@ -886,6 +922,8 @@ function renderSubjectDetailView() {
   const sortedLecs = sortLecturesList(filtered);
   const sortMode = state.settings.lectureSort || 'WEEK';
 
+  const completedCount = stats.studied + stats.revised;
+
   return `
     <section class="card">
       <div class="row-between" style="margin-bottom:8px;">
@@ -893,7 +931,7 @@ function renderSubjectDetailView() {
           <span class="dot" style="width:11px;height:11px;background:${color};"></span>
           <strong style="font-size:15px;">${escapeHtml(str.subjectProgressTitle)}</strong>
         </div>
-        <span style="font-size:13.5px;font-weight:700;color:${color};">${Math.round(stats.studiedPct)}%</span>
+        <span style="font-size:13.5px;font-weight:700;color:${color};">${completedCount}/${stats.total} · ${Math.round(stats.studiedPct)}%</span>
       </div>
       ${renderProgressBar(stats.studiedPct, stats.revisedPct)}
       <div class="row-between" style="margin-top:9px;font-size:12.5px;">
@@ -903,18 +941,21 @@ function renderSubjectDetailView() {
       </div>
     </section>
 
-    <div class="chip-row">
-      <button type="button" class="chip ${state.flaggedOnlyInSubject ? 'amber-selected' : ''}" id="subj-flagged-chip">
-        ${icon(state.flaggedOnlyInSubject ? 'flagFilled' : 'flag', 14)}
-        ${escapeHtml(stats.flagged > 0 ? str.flaggedChipCount(stats.flagged) : str.flaggedFilterLabel)}
-      </button>
-      ${[
-        ['WEEK', str.sortWeek],
-        ['LEAST_DONE', str.sortLeastDone],
-        ['NAME', str.sortName]
-      ].map(([key, label]) => `
-        <button type="button" class="chip ${sortMode === key ? 'selected' : ''}" data-lec-sort="${key}">${escapeHtml(label)}</button>
-      `).join('')}
+    <div class="row-between" style="gap:8px;">
+      <span class="muted" style="font-size:12.5px;font-weight:600;padding-inline:2px;">${escapeHtml(str.lecturesCount(sortedLecs.length))}</span>
+      <div class="chip-row" style="justify-content:flex-end;">
+        <button type="button" class="chip ${state.flaggedOnlyInSubject ? 'amber-selected' : ''}" id="subj-flagged-chip">
+          ${icon(state.flaggedOnlyInSubject ? 'flagFilled' : 'flag', 14)}
+          ${escapeHtml(stats.flagged > 0 ? str.flaggedChipCount(stats.flagged) : str.flaggedFilterLabel)}
+        </button>
+        ${[
+          ['WEEK', str.sortWeek],
+          ['LEAST_DONE', str.sortLeastDone],
+          ['NAME', str.sortName]
+        ].map(([key, label]) => `
+          <button type="button" class="chip ${sortMode === key ? 'selected' : ''}" data-lec-sort="${key}">${escapeHtml(label)}</button>
+        `).join('')}
+      </div>
     </div>
 
     ${sortedLecs.length === 0 ? `
@@ -1166,8 +1207,9 @@ function renderProgressView() {
   `;
 }
 
-function renderMaterialRow(mat, showMeta = true) {
+function renderMaterialRow(mat, showContextBadges = true) {
   const str = s();
+  const dark = isDarkTheme();
   const accentMap = {
     PDF: ['var(--pdf-accent)', 'filePdf', str.materialPdf],
     IMAGE: ['var(--image-accent)', 'image', str.materialImage],
@@ -1175,20 +1217,55 @@ function renderMaterialRow(mat, showMeta = true) {
     TEXT: ['var(--text-accent)', 'text', str.materialText]
   };
   const [accent, ic, typeLabel] = accentMap[mat.type] || accentMap.LINK;
-  const sub = showMeta ? subjectById(mat.subjectId) : null;
-  const lec = showMeta && mat.lectureId != null ? lectureById(mat.lectureId) : null;
+  const sub = subjectById(mat.subjectId);
+  const subColor = sub ? getSubjectColor(sub.colorIndex, dark) : 'var(--primary)';
+  const lec = mat.lectureId != null ? lectureById(mat.lectureId) : null;
   const isSelected = state.selectionMode && state.selectedIds.has(mat.id);
 
-  return `
-    <article class="card clickable row ${isSelected ? 'selected' : ''}" data-material-card="${mat.id}" style="padding:13px 14px;gap:12px;">
-      <div style="width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,${accent} 15%,transparent);color:${accent};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        ${icon(ic, 20)}
+  // Leading visual: live image thumbnail for stored IMAGE Blobs, or 48px colored rounded-square badge (matches Android MaterialCard.kt)
+  let leadingHtml;
+  if (mat.type === 'IMAGE' && mat.blob instanceof Blob) {
+    const thumbUrl = registerThumbUrl(mat.blob);
+    leadingHtml = `<img class="mat-thumb" src="${thumbUrl}" alt="${escapeHtml(mat.title)}" loading="lazy" />`;
+  } else {
+    leadingHtml = `
+      <div class="mat-icon-badge" style="background:color-mix(in srgb,${accent} 15%,transparent);color:${accent};">
+        ${icon(ic, 22)}
       </div>
-      <div class="col flex-1" style="gap:3px;">
-        <div class="text-truncate" style="font-size:14.5px;font-weight:600;">${escapeHtml(mat.title)}</div>
-        <div class="muted text-truncate" style="font-size:12px;">
-          ${escapeHtml(typeLabel)}${sub ? ` · ${escapeHtml(sub.name)}` : ''}${lec ? ` · ${escapeHtml(lec.name)}` : ''}
+    `;
+  }
+
+  // Contextual subtitle (matches Android MaterialCard.kt)
+  let subtitle = '';
+  if (showContextBadges && lec) {
+    subtitle = lec.name;
+  } else if (mat.type === 'LINK') {
+    subtitle = mat.content || '';
+  } else if (mat.type === 'TEXT') {
+    const clean = String(mat.content || '').replace(/\s+/g, ' ').trim();
+    subtitle = clean !== mat.title ? clean : '';
+  } else if (mat.type === 'PDF') {
+    subtitle = mat.fileName || str.savedOfflinePdf;
+  } else if (mat.type === 'IMAGE') {
+    subtitle = mat.fileName || str.savedOfflineImage;
+  }
+
+  return `
+    <article class="card clickable row ${isSelected ? 'selected' : ''}" data-material-card="${mat.id}" style="padding:12px 14px;gap:12px;align-items:center;">
+      ${leadingHtml}
+      <div class="col flex-1" style="gap:3px;min-width:0;">
+        <div class="row" style="gap:6px;min-width:0;">
+          <span class="pill" style="padding:2px 8px;font-size:10.5px;background:color-mix(in srgb,${accent} 14%,transparent);color:${accent};">
+            ${escapeHtml(typeLabel)}
+          </span>
+          ${showContextBadges && sub ? `
+            <span class="text-truncate" style="font-size:11.5px;font-weight:700;color:${subColor};">
+              ${escapeHtml(sub.name)}
+            </span>
+          ` : ''}
         </div>
+        <div class="line-clamp-2" style="font-size:14.5px;font-weight:700;line-height:1.3;">${escapeHtml(mat.title)}</div>
+        ${subtitle ? `<div class="muted text-truncate" style="font-size:12px;">${escapeHtml(subtitle)}</div>` : ''}
       </div>
       ${!state.selectionMode ? `
         <button type="button" class="icon-btn danger" style="width:36px;height:36px;" data-mat-del="${mat.id}" data-stop-card aria-label="${escapeHtml(str.actionDelete)}">
@@ -1201,39 +1278,63 @@ function renderMaterialRow(mat, showMeta = true) {
 
 function renderMaterialView() {
   const str = s();
+  const dark = isDarkTheme();
   const filtered = state.materials
     .filter((m) => state.materialFilterSubjectId == null || m.subjectId === state.materialFilterSubjectId)
     .filter((m) => state.materialFilterType === 'ALL' || m.type === state.materialFilterType)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
+  const hasFilters = state.materialFilterSubjectId != null || state.materialFilterType !== 'ALL';
+  const sortedSubjects = sortSubjectsList(state.subjects);
+
+  // Matches Android MaterialLibraryScreen.kt: Type filter row FIRST (with icons), Subject filter row SECOND (with color dots + counts), then X items label
   return `
     <div class="chip-row">
-      <button type="button" class="chip ${state.materialFilterSubjectId == null ? 'selected' : ''}" data-mat-subj-filter="">${escapeHtml(str.actionAll)}</button>
-      ${sortSubjectsList(state.subjects).map((sub) => `
-        <button type="button" class="chip ${state.materialFilterSubjectId === sub.id ? 'selected' : ''}" data-mat-subj-filter="${sub.id}">${escapeHtml(sub.name)}</button>
+      ${[
+        ['ALL', null, str.allTypes],
+        ['PDF', 'filePdf', str.materialPdf],
+        ['IMAGE', 'image', str.materialImage],
+        ['LINK', 'link', str.materialLink],
+        ['TEXT', 'text', str.materialText]
+      ].map(([key, ic, label]) => `
+        <button type="button" class="chip ${state.materialFilterType === key ? 'selected' : ''}" data-mat-type-filter="${key}">
+          ${ic ? icon(ic, 14) : ''} ${escapeHtml(label)}
+        </button>
       `).join('')}
     </div>
 
-    <div class="chip-row">
-      ${[
-        ['ALL', str.actionAll],
-        ['PDF', str.materialPdf],
-        ['IMAGE', str.materialImage],
-        ['LINK', str.materialLink],
-        ['TEXT', str.materialText]
-      ].map(([key, label]) => `
-        <button type="button" class="chip ${state.materialFilterType === key ? 'selected' : ''}" data-mat-type-filter="${key}">${escapeHtml(label)}</button>
-      `).join('')}
+    ${sortedSubjects.length > 0 ? `
+      <div class="chip-row">
+        <button type="button" class="chip ${state.materialFilterSubjectId == null ? 'selected' : ''}" data-mat-subj-filter="">
+          ${escapeHtml(str.allSubjects)}
+        </button>
+        ${sortedSubjects.map((sub) => {
+          const matCount = state.materials.filter((m) => m.subjectId === sub.id).length;
+          const color = getSubjectColor(sub.colorIndex, dark);
+          return `
+            <button type="button" class="chip ${state.materialFilterSubjectId === sub.id ? 'selected' : ''}" data-mat-subj-filter="${sub.id}">
+              <span class="dot" style="width:7px;height:7px;background:${color};"></span>
+              ${escapeHtml(sub.name)}${matCount > 0 ? ` (${matCount})` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    ` : ''}
+
+    <div class="row-between" style="padding-inline:2px;">
+      <span class="muted" style="font-size:12.5px;font-weight:600;">${escapeHtml(str.itemsCount(filtered.length))}</span>
+      ${hasFilters ? `<button type="button" class="btn-text" id="mat-reset-inline" style="min-height:28px;padding:2px 6px;font-size:12.5px;">${escapeHtml(str.actionResetFilters)}</button>` : ''}
     </div>
 
     ${filtered.length === 0 ? `
       <section class="card empty-box">
         <div class="empty-icon-circle">${icon('material', 28)}</div>
-        <strong style="font-size:16.5px;">${escapeHtml(str.emptyMaterialsTitle)}</strong>
+        <strong style="font-size:16.5px;">${escapeHtml(state.materials.length > 0 && hasFilters ? str.noMaterialsMatchFilters : str.emptyMaterialsTitle)}</strong>
         <p class="muted" style="font-size:13.5px;margin:0;max-width:340px;line-height:1.45;">${escapeHtml(str.emptyMaterialsSubtitle)}</p>
-        ${(state.materialFilterSubjectId != null || state.materialFilterType !== 'ALL') ? `
-          <button type="button" class="btn-tonal" id="mat-reset-filters">${escapeHtml(str.actionResetFilters)}</button>
-        ` : ''}
+        <div class="row" style="margin-top:6px;gap:10px;">
+          ${hasFilters ? `<button type="button" class="btn-tonal" id="mat-reset-filters">${escapeHtml(str.actionResetFilters)}</button>` : ''}
+          <button type="button" class="btn-primary" id="mat-empty-add-btn">${icon('plus', 16)} ${escapeHtml(str.addMaterial)}</button>
+        </div>
       </section>
     ` : filtered.map((m) => renderMaterialRow(m, true)).join('')}
   `;
@@ -1266,11 +1367,11 @@ function renderChrome() {
     `).join('');
   }
 
-  // FAB
+  // FAB (shown on Home, Subjects, Material, and Subject Detail — matches Android BlockTrackerApp.kt)
   const fab = document.getElementById('fab-btn');
   const showFab = !state.selectionMode && (
     (state.selectedLectureId == null && state.selectedSubjectId != null) ||
-    (!isDetail && (state.activeTab === 'SUBJECTS' || state.activeTab === 'MATERIAL'))
+    (!isDetail && (state.activeTab === 'HOME' || state.activeTab === 'SUBJECTS' || state.activeTab === 'MATERIAL'))
   );
   fab.classList.toggle('hidden', !showFab);
   fab.classList.toggle('detail-fab', isDetail);
@@ -1449,6 +1550,7 @@ function renderSearchOverlay() {
 // ---- Master Render & Event Binding ----
 
 function render() {
+  revokeThumbUrls();
   renderTopBar();
 
   const main = document.getElementById('main-content');
@@ -1557,6 +1659,8 @@ function bindScreenEvents() {
   fab.onclick = () => {
     if (state.selectedSubjectId != null) {
       showAddEditLectureModal(ctx, null, state.selectedSubjectId);
+    } else if (state.activeTab === 'HOME') {
+      showAddEditLectureModal(ctx, null, null);
     } else if (state.activeTab === 'SUBJECTS') {
       showSubjectModal(ctx, null);
     } else if (state.activeTab === 'MATERIAL') {
@@ -1652,6 +1756,17 @@ function bindScreenEvents() {
 
   const homeBackup = document.getElementById('home-backup-btn');
   if (homeBackup) homeBackup.addEventListener('click', () => showBackupModal(ctx));
+
+  const homeImportGuide = document.getElementById('home-import-guide-btn');
+  if (homeImportGuide) homeImportGuide.addEventListener('click', () => showImportGuideModal(ctx, triggerImport));
+
+  const subjDetailRenameBtn = document.getElementById('subj-detail-rename-btn');
+  if (subjDetailRenameBtn && state.selectedSubjectId != null) {
+    subjDetailRenameBtn.addEventListener('click', () => {
+      const sub = subjectById(state.selectedSubjectId);
+      if (sub) showSubjectModal(ctx, sub);
+    });
+  }
 
   const driveCfg = document.getElementById('home-drive-config');
   if (driveCfg) driveCfg.addEventListener('click', () => showDriveSyncModal(ctx));
@@ -1924,13 +2039,18 @@ function bindScreenEvents() {
     });
   });
 
+  const resetMatFilters = () => {
+    state.materialFilterSubjectId = null;
+    state.materialFilterType = 'ALL';
+    render();
+  };
   const matResetBtn = document.getElementById('mat-reset-filters');
-  if (matResetBtn) {
-    matResetBtn.addEventListener('click', () => {
-      state.materialFilterSubjectId = null;
-      state.materialFilterType = 'ALL';
-      render();
-    });
+  if (matResetBtn) matResetBtn.addEventListener('click', resetMatFilters);
+  const matResetInline = document.getElementById('mat-reset-inline');
+  if (matResetInline) matResetInline.addEventListener('click', resetMatFilters);
+  const matEmptyAddBtn = document.getElementById('mat-empty-add-btn');
+  if (matEmptyAddBtn) {
+    matEmptyAddBtn.addEventListener('click', () => showAddMaterialModal(ctx, state.materialFilterSubjectId, null));
   }
 
   document.querySelectorAll('[data-material-card]').forEach((card) => {
@@ -1965,21 +2085,24 @@ function bindScreenEvents() {
 function wireGlobalListeners() {
   wireModalBackdropDismiss();
 
-  // Spreadsheet file import (.csv, .xlsx, .xls, .ods)
+  // Spreadsheet file import (.csv, .xlsx, .xls, .ods, .html, .zip)
   document.getElementById('spreadsheet-file-input').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     state.isImportingFile = true;
     render();
+    let importSummary = null;
     try {
       const parsed = await parseSpreadsheetFile(file);
-      const summary = await commitParsedSpreadsheet(parsed, false);
-      toast(s().msgImportDone(summary));
+      importSummary = await commitParsedSpreadsheet(parsed, false);
     } catch (err) {
       toast(err.message || 'Could not import spreadsheet');
     } finally {
       state.isImportingFile = false;
       await reload();
+      if (importSummary) {
+        showImportResultModal(makeCtx(), importSummary);
+      }
     }
   });
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'block-tracker-web-v2';
+const CACHE_NAME = 'block-tracker-web-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   './i18n.js',
   './db.js',
   './icons.js',
+  './zip.js',
   './importer.js',
   './modals.js',
   './app.js',

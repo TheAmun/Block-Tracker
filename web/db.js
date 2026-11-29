@@ -331,3 +331,22 @@ export async function restoreFullBackupJson(jsonText) {
   }
   await txDone(tx);
 }
+
+export async function clearAllData() {
+  const db = await openDatabase();
+  const tx = db.transaction(['subjects', 'lectures', 'materials', 'settings'], 'readwrite');
+  tx.objectStore('subjects').clear();
+  tx.objectStore('lectures').clear();
+  tx.objectStore('materials').clear();
+  const store = tx.objectStore('settings');
+  const current = (await reqPromise(store.get('app_settings'))) || { ...DEFAULT_SETTINGS };
+  store.put({
+    ...DEFAULT_SETTINGS,
+    ...current,
+    id: 'app_settings',
+    driveLastSyncMillis: null,
+    driveLastSyncError: null
+  });
+  await txDone(tx);
+}
+

@@ -4,9 +4,11 @@ import {
   addLecture,
   addMaterial,
   addSubject,
+  clearAllData,
   exportFullBackupJson,
   saveSettings,
   updateLecture,
+  updateMaterial,
   updateSubject
 } from './db.js';
 import { isSafeHttpUrl, normalizeUrl } from './importer.js';
@@ -26,13 +28,15 @@ export function closeModal() {
     activeOnClose = null;
   }
   backdrop.classList.add('hidden');
+  sheet.className = 'modal-sheet';
   sheet.innerHTML = '';
 }
 
-export function openModal(innerHtml, onMount, onClose) {
+export function openModal(innerHtml, onMount, onClose, extraSheetClass = '') {
   closeModal();
   const backdrop = document.getElementById('modal-backdrop');
   const sheet = document.getElementById('modal-sheet');
+  sheet.className = extraSheetClass ? `modal-sheet ${extraSheetClass}` : 'modal-sheet';
   sheet.innerHTML = `<div class="sheet-handle"></div>${innerHtml}`;
   backdrop.classList.remove('hidden');
   activeOnClose = onClose || null;
@@ -530,7 +534,7 @@ export function showDriveSyncModal(ctx) {
   );
 }
 
-// 6. Backup & Restore Sheet
+// 6. Backup & Restore Sheet (with Clear All Data option)
 export function showBackupModal(ctx) {
   const { s } = ctx;
   openModal(
@@ -543,6 +547,9 @@ export function showBackupModal(ctx) {
       </button>
       <button type="button" id="import-backup-btn" class="btn-outline" style="width:100%;">
         ${icon('upload', 18)} ${escapeHtml(s.importBackup)}
+      </button>
+      <button type="button" id="clear-all-data-btn" class="btn-outline" style="width:100%;color:var(--error);border-color:color-mix(in srgb,var(--error) 35%,var(--border));">
+        ${icon('trash', 18)} ${escapeHtml(s.clearAllData)}
       </button>
     </div>
     <div class="sheet-actions">
@@ -576,13 +583,46 @@ export function showBackupModal(ctx) {
         input.value = '';
         input.click();
       });
+      sheet.querySelector('#clear-all-data-btn').addEventListener('click', () => {
+        showConfirmModal(ctx, s.clearAllData, s.clearAllDataConfirm, s.clearAllData, async () => {
+          await clearAllData();
+          ctx.toast(s.msgDataCleared);
+          await ctx.reload();
+        });
+      });
     }
   );
 }
 
-// 7. In-App Material Viewer (PDF / Image / Text / External Link)
+// 7. In-App Material Viewer (PDF / Image / Text with Copy & Inline Edit / External Link)
+async function copyStringToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // fallback below
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 export function showMaterialViewerModal(ctx, material) {
-  const { s } = ctx;
+  const { s, state } = ctx;
   if (material.type === 'LINK') {
     if (isSafeHttpUrl(material.content)) {
       window.open(material.content, '_blank', 'noopener,noreferrer');
@@ -592,55 +632,230 @@ export function showMaterialViewerModal(ctx, material) {
     return;
   }
 
+  const sub = state.subjects.find((x) => x.id === material.subjectId);
+  const lec = material.lectureId != null ? state.lectures.find((x) => x.id === material.lectureId) : null;
+  const contextLine = [sub?.name, lec?.name].filter(Boolean).join(' · ');
+
+  // TEXT viewer with Copy + inline Edit & Save (matching Android TextMaterialViewerDialog)
+  if (material.type === 'TEXT') {
+    let isEditing = false;
+
+    const renderTextSheet = (sheet) => {
+      const handle = '<div class="sheet-handle"></div>';
+      if (!isEditing) {
+        sheet.innerHTML = `
+          ${handle}
+          <div class="row-between" style="align-items:flex-start;margin-bottom:10px;">
+            <div class="col flex-1" style="gap:2px;">
+              <h2 class="sheet-title" style="margin:0;">${escapeHtml(material.title)}</h2>
+              ${contextLine ? `<span class="muted" style="font-size:12.5px;">${escapeHtml(contextLine)}</span>` : ''}
+            </div>
+            <div class="row" style="gap:2px;">
+              <button type="button" class="icon-btn" id="text-copy-btn" aria-label="${escapeHtml(s.copyText)}">${icon('copy', 18)}</button>
+              <button type="button" class="icon-btn" id="text-edit-btn" aria-label="${escapeHtml(s.actionEdit)}">${icon('edit', 18)}</button>
+            </div>
+          </div>
+          <div class="card" style="white-space:pre-wrap;line-height:1.6;font-size:14.5px;max-height:58dvh;overflow-y:auto;user-select:text;-webkit-user-select:text;">
+            ${escapeHtml(material.content || '')}
+          </div>
+          <div class="sheet-actions" style="justify-content:space-between;">
+            <button type="button" class="btn-tonal" id="text-copy-pill">${icon('copy', 15)} ${escapeHtml(s.copyText)}</button>
+            <button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button>
+          </div>
+        `;
+        const doCopy = async () => {
+          const ok = await copyStringToClipboard(material.content || material.title || '');
+          if (ok) ctx.toast(s.copied);
+        };
+        sheet.querySelector('#text-copy-btn').addEventListener('click', doCopy);
+        sheet.querySelector('#text-copy-pill').addEventListener('click', doCopy);
+        sheet.querySelector('#text-edit-btn').addEventListener('click', () => {
+          isEditing = true;
+          renderTextSheet(sheet);
+        });
+        sheet.querySelector('[data-close]').addEventListener('click', closeModal);
+      } else {
+        sheet.innerHTML = `
+          ${handle}
+          <h2 class="sheet-title">${escapeHtml(s.editTextMaterial)}</h2>
+          <form id="edit-text-mat-form" class="col" style="gap:12px;">
+            <div>
+              <label class="field-label" for="edit-mat-title">${escapeHtml(s.materialTitleLabel)}</label>
+              <input id="edit-mat-title" class="input" type="text" required maxlength="160" value="${escapeHtml(material.title)}" />
+            </div>
+            <div>
+              <label class="field-label" for="edit-mat-body">${escapeHtml(s.materialTextLabel)}</label>
+              <textarea id="edit-mat-body" class="textarea" style="min-height:180px;">${escapeHtml(material.content || '')}</textarea>
+            </div>
+            <div class="sheet-actions">
+              <button type="button" class="btn-text" id="text-cancel-edit">${escapeHtml(s.actionCancel)}</button>
+              <button type="submit" class="btn-primary">${escapeHtml(s.actionSave)}</button>
+            </div>
+          </form>
+        `;
+        sheet.querySelector('#text-cancel-edit').addEventListener('click', () => {
+          isEditing = false;
+          renderTextSheet(sheet);
+        });
+        sheet.querySelector('#edit-text-mat-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newTitle = sheet.querySelector('#edit-mat-title').value.trim();
+          const newBody = sheet.querySelector('#edit-mat-body').value.trim();
+          if (!newTitle && !newBody) return;
+          const updated = {
+            ...material,
+            title: newTitle || newBody.slice(0, 60),
+            content: newBody
+          };
+          await updateMaterial(updated);
+          material = updated;
+          isEditing = false;
+          renderTextSheet(sheet);
+          await ctx.reload();
+        });
+      }
+    };
+
+    openModal('', (sheet) => renderTextSheet(sheet));
+    return;
+  }
+
   let objectUrl = null;
   if (material.blob instanceof Blob) {
     objectUrl = URL.createObjectURL(material.blob);
   }
 
-  let bodyHtml = '';
-  if (material.type === 'TEXT') {
-    bodyHtml = `
-      <div class="card" style="white-space:pre-wrap;line-height:1.55;font-size:14.5px;max-height:60dvh;overflow-y:auto;">
-        ${escapeHtml(material.content || '')}
+  // Dark Full-Screen Image Viewer (matching Android InAppImageViewerDialog)
+  if (material.type === 'IMAGE' && objectUrl) {
+    openModal(
+      `
+      <div class="row-between" style="align-items:flex-start;margin-bottom:12px;">
+        <div class="col flex-1" style="gap:2px;">
+          <h2 class="sheet-title" style="margin:0;color:#F1F6F6;">${escapeHtml(material.title)}</h2>
+          ${contextLine ? `<span class="muted" style="font-size:12.5px;">${escapeHtml(contextLine)}</span>` : ''}
+        </div>
+        <button type="button" class="icon-btn" data-close style="color:#F1F6F6;" aria-label="${escapeHtml(s.actionClose)}">${icon('close', 20)}</button>
       </div>
-    `;
-  } else if (material.type === 'IMAGE' && objectUrl) {
-    bodyHtml = `
       <img class="viewer-img" src="${objectUrl}" alt="${escapeHtml(material.title)}" />
       <div class="sheet-actions" style="justify-content:space-between;">
-        <a class="btn-tonal" href="${objectUrl}" download="${escapeHtml(material.fileName || 'image')}" target="_blank" rel="noopener">
+        <a class="btn-tonal" href="${objectUrl}" download="${escapeHtml(material.fileName || 'image')}" target="_blank" rel="noopener" style="text-decoration:none;">
           ${icon('download', 16)} ${escapeHtml(s.openFile)}
         </a>
-        <button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button>
+        <button type="button" class="btn-text" data-close style="color:#4FD1C5;">${escapeHtml(s.actionClose)}</button>
       </div>
-    `;
-  } else if (material.type === 'PDF' && objectUrl) {
-    bodyHtml = `
+      `,
+      (sheet) => {
+        sheet.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+      },
+      () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      },
+      'dark-viewer'
+    );
+    return;
+  }
+
+  // PDF Viewer (matching Android InAppPdfViewerDialog)
+  if (material.type === 'PDF' && objectUrl) {
+    openModal(
+      `
+      <div class="col" style="gap:2px;margin-bottom:12px;">
+        <h2 class="sheet-title" style="margin:0;">${escapeHtml(material.title)}</h2>
+        ${contextLine ? `<span class="muted" style="font-size:12.5px;">${escapeHtml(contextLine)}</span>` : ''}
+      </div>
       <iframe class="viewer-frame" src="${objectUrl}" title="${escapeHtml(material.title)}"></iframe>
       <div class="sheet-actions" style="justify-content:space-between;">
         <a class="btn-primary" href="${objectUrl}" target="_blank" rel="noopener" style="text-decoration:none;">
-          ${icon('external', 16)} ${escapeHtml(s.openFile)}
+          ${icon('external', 16)} ${escapeHtml(s.openExternally)}
         </a>
         <button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button>
       </div>
-    `;
-  } else {
-    bodyHtml = `<p class="muted">${escapeHtml(material.content || '')}</p>`;
+      `,
+      (sheet) => {
+        sheet.querySelector('[data-close]').addEventListener('click', closeModal);
+      },
+      () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    );
+    return;
   }
 
-  const needsFooter = material.type === 'TEXT' || !objectUrl;
   openModal(
     `
     <h2 class="sheet-title">${escapeHtml(material.title)}</h2>
-    ${bodyHtml}
-    ${needsFooter ? `<div class="sheet-actions"><button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button></div>` : ''}
+    ${contextLine ? `<p class="muted" style="font-size:12.5px;margin:-8px 0 12px;">${escapeHtml(contextLine)}</p>` : ''}
+    <p class="muted" style="white-space:pre-wrap;line-height:1.5;">${escapeHtml(material.content || '')}</p>
+    <div class="sheet-actions"><button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button></div>
     `,
     (sheet) => {
-      const closeBtn = sheet.querySelector('[data-close]');
-      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      sheet.querySelector('[data-close]').addEventListener('click', closeModal);
     },
     () => {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
+  );
+}
+
+// 7b. Import Format Guide Sheet (matching Android ImportFormatGuideDialog)
+export function showImportGuideModal(ctx, onPickFile) {
+  const { s } = ctx;
+  openModal(
+    `
+    <div class="row" style="margin-bottom:10px;">
+      <span style="color:var(--primary);display:inline-flex;">${icon('info', 22)}</span>
+      <h2 class="sheet-title" style="margin:0;">${escapeHtml(s.importGuideTitle)}</h2>
+    </div>
+    <p class="muted" style="font-size:14px;line-height:1.55;margin:0 0 14px;">${escapeHtml(s.importGuideBody)}</p>
+    <div class="card" style="background:var(--surface-variant);border:none;padding:12px 14px;font-size:12.5px;line-height:1.6;">
+      <strong>Subject</strong> · <strong>Lecture Name</strong> · <strong>Week</strong> · <strong>Day</strong> · <strong>Type</strong> · <strong>Material / Links</strong>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button>
+      <button type="button" class="btn-primary" id="guide-pick-file-btn">${icon('upload', 16)} ${escapeHtml(s.importGuidePickFile)}</button>
+    </div>
+    `,
+    (sheet) => {
+      sheet.querySelector('[data-close]').addEventListener('click', closeModal);
+      sheet.querySelector('#guide-pick-file-btn').addEventListener('click', () => {
+        closeModal();
+        if (typeof onPickFile === 'function') onPickFile();
+      });
+    }
+  );
+}
+
+// 7c. Import Summary Sheet (matching Android ImportResultDialog)
+export function showImportResultModal(ctx, summary) {
+  const { s } = ctx;
+  const rows = [
+    [s.importStatLectures, summary.importedLectures || 0, 'var(--primary)'],
+    [s.importStatUpdated, summary.updatedLectures || 0, 'var(--studied)'],
+    [s.importStatMaterials, summary.importedMaterials || 0, 'var(--link-accent)'],
+    [s.importStatSubjects, summary.createdSubjects || 0, 'var(--revised)'],
+    [s.importStatSkipped, (summary.skippedDuplicates || 0) + (summary.skippedInvalidRows || 0), 'var(--ink-muted)']
+  ].filter(([, count], idx) => count > 0 || idx === 0 || idx === 2);
+
+  openModal(
+    `
+    <div class="row" style="margin-bottom:14px;">
+      <span style="color:var(--revised);display:inline-flex;">${icon('checkCircle', 22)}</span>
+      <h2 class="sheet-title" style="margin:0;">${escapeHtml(s.importResultTitle)}</h2>
+    </div>
+    <div class="col" style="gap:8px;">
+      ${rows.map(([label, val, color]) => `
+        <div class="import-stat-row">
+          <span>${escapeHtml(label)}</span>
+          <strong style="color:${color};font-size:15px;">${val}</strong>
+        </div>
+      `).join('')}
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" data-close>${escapeHtml(s.actionClose)}</button>
+    </div>
+    `,
+    (sheet) => {
+      sheet.querySelector('[data-close]').addEventListener('click', closeModal);
     }
   );
 }
