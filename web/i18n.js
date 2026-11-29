@@ -173,6 +173,7 @@ export const STRINGS = {
     clearAllData: 'Clear All Data',
     clearAllDataConfirm: 'Delete all subjects, lectures, and materials from this device? Your theme, language, exam date, and Google Sheet link will stay saved so you can re-sync cleanly.',
     msgDataCleared: 'All study data cleared',
+    openTutorial: 'Visual Tutorial & Screenshots',
 
     noProgressTitle: 'No progress data yet',
     noProgressSubtitle: 'Import your schedule or add lectures to unlock analytics, weekly charts, and exam pace targets.',
@@ -398,6 +399,7 @@ export const STRINGS = {
     clearAllData: 'مسح جميع البيانات',
     clearAllDataConfirm: 'هل تريد حذف جميع المواد والمحاضرات والملفات من هذا الجهاز؟ سيبقى رابط Google Sheets وتاريخ الاختبار محفوظين لتتمكن من إعادة المزامنة بشكل نظيف.',
     msgDataCleared: 'تم مسح جميع البيانات الدراسية',
+    openTutorial: 'الدليل المصوّر للشرح',
 
     noProgressTitle: 'لا توجد بيانات تقدم بعد',
     noProgressSubtitle: 'استورد جدولك أو أضف محاضرات لعرض الإحصاءات والرسوم البيانية ومعدل الدراسة اليومي.',

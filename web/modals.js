@@ -548,6 +548,9 @@ export function showBackupModal(ctx) {
       <button type="button" id="import-backup-btn" class="btn-outline" style="width:100%;">
         ${icon('upload', 18)} ${escapeHtml(s.importBackup)}
       </button>
+      <a href="./tutorial.html" class="btn-tonal" style="width:100%;text-decoration:none;min-height:46px;">
+        ${icon('info', 18)} ${escapeHtml(s.openTutorial)}
+      </a>
       <button type="button" id="clear-all-data-btn" class="btn-outline" style="width:100%;color:var(--error);border-color:color-mix(in srgb,var(--error) 35%,var(--border));">
         ${icon('trash', 18)} ${escapeHtml(s.clearAllData)}
       </button>
@@ -810,6 +813,9 @@ export function showImportGuideModal(ctx, onPickFile) {
     <div class="card" style="background:var(--surface-variant);border:none;padding:12px 14px;font-size:12.5px;line-height:1.6;">
       <strong>Subject</strong> · <strong>Lecture Name</strong> · <strong>Week</strong> · <strong>Day</strong> · <strong>Type</strong> · <strong>Material / Links</strong>
     </div>
+    <a href="./tutorial.html" class="btn-tonal" style="width:100%;margin-top:12px;text-decoration:none;min-height:44px;">
+      ${icon('subjects', 17)} ${escapeHtml(s.openTutorial)}
+    </a>
     <div class="sheet-actions">
       <button type="button" class="btn-text" data-close>${escapeHtml(s.actionClose)}</button>
       <button type="button" class="btn-primary" id="guide-pick-file-btn">${icon('upload', 16)} ${escapeHtml(s.importGuidePickFile)}</button>

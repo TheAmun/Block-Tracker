@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
     paths:
       - 'web/**'
+      - 'previews/**'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
@@ -27,12 +28,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Copy PNG app icons for iOS Home Screen
+      - name: Copy PNG app icons & tutorial screenshots for WebApp
         run: |
           if [ -f app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
             cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png web/apple-touch-icon.png
             cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png web/icon-192.png
           fi
+          mkdir -p web/previews
+          cp -r previews/* web/previews/ 2>/dev/null || true
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

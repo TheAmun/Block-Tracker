@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F9F8" id="meta-theme-color" />
+  <title>Block Tracker — Visual Tutorial</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow-y: auto;
+    }
+    .tut-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 48px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .tut-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-sm);
+    }
+    .tut-hero {
+      border-radius: 24px;
+      padding: 22px 20px;
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+      color: #FFFFFF;
+      box-shadow: var(--shadow-md);
+    }
+    .tut-hero h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .tut-hero p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.9;
+      line-height: 1.5;
+    }
+    .tut-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tut-toc a {
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .tut-toc a:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .tut-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      scroll-margin-top: 84px;
+    }
+    @media (min-width: 720px) {
+      .tut-card {
+        grid-template-columns: 270px 1fr;
+        align-items: center;
+        padding: 22px;
+        gap: 24px;
+      }
+      .tut-card.reverse {
+        grid-template-columns: 1fr 270px;
+      }
+      .tut-card.reverse .tut-img-wrap {
+        order: 2;
+      }
+    }
+    .tut-img-wrap {
+      display: flex;
+      justify-content: center;
+    }
+    .tut-img {
+      width: 100%;
+      max-width: 280px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      cursor: zoom-in;
+      display: block;
+    }
+    .tut-step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .tut-card h2 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      line-height: 1.3;
+    }
+    .tut-card p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+    .tut-list {
+      margin: 0;
+      padding-inline-start: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.8px;
+      line-height: 1.5;
+    }
+    .tut-tip {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-variant);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: rgba(8, 20, 22, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .lightbox img {
+      max-width: min(94vw, 440px);
+      max-height: 90dvh;
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+    }
+    .lang-ar { display: none; }
+    [lang="ar"] .lang-en { display: none; }
+    [lang="ar"] .lang-ar { display: block; }
+    [lang="ar"] span.lang-ar, [lang="ar"] a.lang-ar { display: inline-flex; }
+    span.lang-en, a.lang-en { display: inline-flex; }
+  </style>
+</head>
+<body>
+  <div class="tut-wrap">
+    <header class="tut-topbar">
+      <a href="./index.html" class="btn-tonal" style="text-decoration:none;min-height:38px;padding:6px 12px;">
+        <span class="lang-en">← Back to App</span>
+        <span class="lang-ar">العودة للتطبيق →</span>
+      </a>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="lang-pill-btn" id="tut-lang-btn">AR</button>
+        <button type="button" class="btn-outline" id="tut-theme-btn" style="min-height:36px;padding:4px 11px;font-size:12.5px;">Theme</button>
+      </div>
+    </header>
+
+    <section class="tut-hero">
+      <div class="lang-en">
+        <h1>Block Tracker — Visual Tutorial</h1>
+        <p>Step-by-step walkthrough with screenshots for every feature on Android &amp; iPhone (iOS WebApp). Tap any screenshot to zoom in.</p>
+      </div>
+      <div class="lang-ar">
+        <h1>Block Tracker — الدليل المصوّر الكامل</h1>
+        <p>شرح خطوة بخطوة بالصور لجميع مميزات التطبيق على أندرويد وآيفون. اضغط على أي صورة لتكبيرها.</p>
+      </div>
+    </section>
+
+    <nav class="tut-toc" aria-label="Sections">
+      <a href="#s1"><span class="lang-en">1. Home &amp; Today's Focus</span><span class="lang-ar">١. الرئيسية وتركيز اليوم</span></a>
+      <a href="#s2"><span class="lang-en">2. Import &amp; Google Sheets</span><span class="lang-ar">٢. استيراد ومزامنة الجداول</span></a>
+      <a href="#s3"><span class="lang-en">3. Subjects &amp; Flagging</span><span class="lang-ar">٣. المواد والتمييز</span></a>
+      <a href="#s4"><span class="lang-en">4. Pomodoro &amp; Notes</span><span class="lang-ar">٤. بومودورو والملاحظات</span></a>
+      <a href="#s5"><span class="lang-en">5. Material Library</span><span class="lang-ar">٥. مكتبة الملفات</span></a>
+      <a href="#s6"><span class="lang-en">6. Progress &amp; AR/EN</span><span class="lang-ar">٦. التقدم واللغة</span></a>
+      <a href="#s7"><span class="lang-en">7. Android Widget</span><span class="lang-ar">٧. ويدجت الشاشة</span></a>
+      <a href="#s8"><span class="lang-en">8. Search, Backup &amp; iOS</span><span class="lang-ar">٨. البحث والنسخ وآيفون</span></a>
+    </nav>
+
+    <!-- 1. Home & Today's Focus -->
+    <article class="tut-card" id="s1">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/01_home_focus.jpg" alt="Home Dashboard and Today's Focus" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 1 of 8</span>
+          <h2>Home Dashboard, Exam Countdown &amp; Today's Focus</h2>
+          <p>A calm, uncluttered home screen that shows what matters right now while keeping full lecture lists cleanly inside Subjects.</p>
+          <ul class="tut-list">
+            <li><strong>Exam Countdown:</strong> Tap the dark teal banner to set your exam title and date.</li>
+            <li><strong>Overall Progress:</strong> Live completion % with a dual-tone Studied (teal) &amp; Revised (emerald) bar. Tap to open Progress analytics.</li>
+            <li><strong>Today's Focus:</strong> Automatically recommends your top 3 lectures: <em>Flagged</em> topics first, then <em>Next up</em> unstudied lectures, then <em>Revise</em> passes.</li>
+            <li><strong>Quick Actions:</strong> Import a spreadsheet, add a lecture (or tap the <strong>+</strong> button), or open the import format guide.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ١ من ٨</span>
+          <h2>الشاشة الرئيسية، العدّ التنازلي وتركيز اليوم</h2>
+          <p>لوحة رئيسية منظّمة وخالية من الازدحام تعرض أهم ما تحتاج دراسته الآن، بينما تبقى جميع المحاضرات مرتّبة داخل قسم المواد.</p>
+          <ul class="tut-list">
+            <li><strong>العدّ التنازلي للاختبار:</strong> اضغط على البطاقة العلوية لتحديد اسم الاختبار وتاريخه.</li>
+            <li><strong>التقدم العام:</strong> نسبة إنجازك المباشرة مع شريط بلونين (دُرست ورُوجعت). اضغط عليها لفتح إحصاءات التقدم.</li>
+            <li><strong>تركيز اليوم:</strong> يختار تلقائياً أهم ٣ محاضرات: المميزة أولاً، ثم غير المدروسة، ثم الجاهزة للمراجعة.</li>
+            <li><strong>إجراءات سريعة:</strong> استورد جدولك أو أضف محاضرة يدوياً أو افتح دليل تنسيق الجداول.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2. Import & Google Sheets Sync -->
+    <article class="tut-card reverse" id="s2">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/02_google_drive_sync.jpg" alt="Google Sheets Auto-Sync" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 2 of 8</span>
+          <h2>Import Schedules &amp; Google Sheets Auto-Sync</h2>
+          <p>Load your entire block guide in seconds—complete with every clickable link and Google Drive PDF Smart Chip.</p>
+          <ul class="tut-list">
+            <li><strong>Local File Import:</strong> Supports <code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, <code>.csv</code>, and exported Google Sheets <code>.html</code> / <code>.zip</code> files.</li>
+            <li><strong>Smart Column Detection:</strong> Automatically skips top title banners and summary count tables, and splits multi-link cells cleanly into separate links.</li>
+            <li><strong>Google Sheets Live Sync:</strong> Share your sheet as <em>Anyone with the link → Viewer</em>, tap <strong>Connect</strong> on Home, and enable auto-sync.</li>
+          </ul>
+          <div class="tut-tip"><strong>Personal data is always preserved:</strong> Syncing updates lecture titles and sheet links without touching your study status, notes, flags, or manually added files.</div>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٢ من ٨</span>
+          <h2>استيراد الجداول ومزامنة Google Sheets التلقائية</h2>
+          <p>استورد جميع محاضرات البلوك وروابطها في ثوانٍ دون الحاجة لإدخالها يدوياً.</p>
+          <ul class="tut-list">
+            <li><strong>استيراد ملف محلي:</strong> يدعم ملفات <code>.xlsx</code> و <code>.xls</code> و <code>.ods</code> و <code>.csv</code> وملفات <code>.html</code> / <code>.zip</code> من Google Sheets.</li>
+            <li><strong>تعرّف ذكي على الأعمدة:</strong> يتجاوز جداول الملخصات تلقائياً ويفصل الروابط المتعددة وملفات Google Drive كروابط مستقلة قابلة للفتح.</li>
+            <li><strong>مزامنة Google Sheets:</strong> شارك الجدول بصلاحية «أي شخص لديه الرابط ← عارض» ثم اضغط <strong>ربط</strong> من الرئيسية.</li>
+          </ul>
+          <div class="tut-tip"><strong>بياناتك الشخصية آمنة دائماً:</strong> المزامنة لا تمسّ حالتك الدراسية أو ملاحظاتك أو المحاضرات المميزة أو الملفات التي أضفتها بنفسك.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. Subjects, Flagging & Bulk Actions -->
+    <article class="tut-card" id="s3">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/06_subjects_flagging.jpg" alt="Subjects, High-Yield Flagging and Status" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 3 of 8</span>
+          <h2>Subjects, 3-State Status, High-Yield Flagging &amp; Bulk Edit</h2>
+          <p>Organize every subject with color coding, flag hard topics, and update study statuses in one tap.</p>
+          <ul class="tut-list">
+            <li><strong>Custom Subject Order &amp; Colors:</strong> Reorder subjects using up/down arrows, sort by progress or name, and customize subject colors anytime.</li>
+            <li><strong>One-Tap Status:</strong> Switch each lecture between <em>Not studied</em>, <em>Studied</em>, and <em>Revised</em> right on the card.</li>
+            <li><strong>High-Yield Flagging:</strong> Tap the flag icon on important or difficult lectures, then tap the amber <strong>Flagged (N)</strong> chip to filter only flagged topics.</li>
+            <li><strong>Bulk Actions:</strong> Tap the top bar checklist icon to select multiple lectures and change status, move subjects, or delete them together.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٣ من ٨</span>
+          <h2>المواد، حالات الدراسة، التمييز والتعديل الجماعي</h2>
+          <p>تصفّح محاضراتك مرتّبة حسب المادة مع تمييز المواضيع المهمة وتحديث حالتها بضغطة واحدة.</p>
+          <ul class="tut-list">
+            <li><strong>ترتيب وألوان مخصصة:</strong> رتّب المواد بالأسهم أو حسب الأقل إنجازاً، وعدّل اسم ولون كل مادة في أي وقت.</li>
+            <li><strong>حالة الدراسة بلمسة واحدة:</strong> بدّل بين <em>لم تُدرس</em> و<em>دُرست</em> و<em>رُوجعت</em> مباشرة من بطاقة المحاضرة.</li>
+            <li><strong>تمييز المواضيع المهمة:</strong> اضغط أيقونة العلم لتمييز المحاضرات الصعبة أو المهمة للاختبار، ثم فلترها بزر <strong>المميزة</strong>.</li>
+            <li><strong>التحديد الجماعي:</strong> استخدم أيقونة التحديد لتغيير حالة عدة محاضرات أو نقلها لمادة أخرى أو حذفها دفعة واحدة.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 4. Pomodoro & Personal Notes -->
+    <article class="tut-card reverse" id="s4">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/03_pomodoro_notes.jpg" alt="Pomodoro Timer and Personal Notes" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 4 of 8</span>
+          <h2>Lecture Detail, Built-In Pomodoro Timer &amp; Auto-Saved Notes</h2>
+          <p>Tap any lecture to focus, take high-yield notes, and access all its attached slides and recordings in one place.</p>
+          <ul class="tut-list">
+            <li><strong>Pomodoro Focus Timer:</strong> Pick <code>15m</code>, <code>25m</code>, <code>45m</code>, or <code>60m</code> focus sessions plus Short/Long breaks. Accurate even when your screen locks.</li>
+            <li><strong>Auto-Log Focus Sessions:</strong> Tap <strong>Finish &amp; Log</strong> (or complete a session) to record a timestamped <code>[Pomodoro 25m]</code> entry into the lecture's notes.</li>
+            <li><strong>Offline Personal Notes:</strong> Write exam pearls, doctor hints, and mnemonics—saved automatically offline as you type.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٤ من ٨</span>
+          <h2>تفاصيل المحاضرة، مؤقت بومودورو والملاحظات</h2>
+          <p>افتح أي محاضرة للتركيز وكتابة ملاحظاتك والوصول إلى جميع ملفاتها من مكان واحد.</p>
+          <ul class="tut-list">
+            <li><strong>مؤقت بومودورو مدمج:</strong> اختر مدة التركيز (15 أو 25 أو 45 أو 60 دقيقة) مع استراحات قصيرة وطويلة، ويعمل بدقة حتى عند قفل الشاشة.</li>
+            <li><strong>تسجيل الجلسات تلقائياً:</strong> اضغط <strong>إنهاء وتسجيل</strong> لإضافة سجل جلسة التركيز تلقائياً داخل ملاحظات المحاضرة.</li>
+            <li><strong>ملاحظات محفوظة بدون إنترنت:</strong> اكتب أهم النقاط وملاحظات الدكتور وتُحفظ تلقائياً أثناء الكتابة.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 5. Unified Material Library -->
+    <article class="tut-card" id="s5">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/04_material_library.jpg" alt="Unified Study Material Library" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 5 of 8</span>
+          <h2>Unified Study Material Library &amp; In-App Viewers</h2>
+          <p>Every PDF, diagram image, Drive link, and text summary across your entire block organized in one searchable hub.</p>
+          <ul class="tut-list">
+            <li><strong>Filter by Type &amp; Subject:</strong> Tap <em>PDF</em>, <em>Image</em>, <em>Link</em>, or <em>Text</em> chips and narrow down by subject (each chip shows its color dot and item count).</li>
+            <li><strong>Offline PDFs &amp; Images:</strong> Uploaded PDFs and images are stored locally on your device. Images show live thumbnails and open in a dark full-screen viewer.</li>
+            <li><strong>Copy &amp; Inline Edit for Text Notes:</strong> Tap any text material to read, copy to clipboard, or edit and save on the spot.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٥ من ٨</span>
+          <h2>مكتبة الملفات الموحدة والعارضات المدمجة</h2>
+          <p>جميع ملفات PDF والصور والروابط والملخصات النصية للبلوك بالكامل في مكتبة واحدة منظمة.</p>
+          <ul class="tut-list">
+            <li><strong>فلترة حسب النوع والمادة:</strong> فلتر الملفات حسب النوع (PDF، صورة، رابط، نص) أو حسب المادة مع عرض عدد الملفات لكل مادة.</li>
+            <li><strong>حفظ وعرض بدون إنترنت:</strong> تُحفظ ملفات PDF والصور محلياً على جهازك مع معاينة مصغّرة للصور وعارض داكن بملء الشاشة.</li>
+            <li><strong>نسخ وتعديل الملاحظات النصية:</strong> افتح أي ملف نصي لقراءته أو نسخه للحافظة أو تعديله مباشرة.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 6. Progress Analytics & Bilingual EN/AR -->
+    <article class="tut-card reverse" id="s6">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/05_progress_bilingual.jpg" alt="Mastery Dashboard and AR/EN Bilingual UI" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 6 of 8</span>
+          <h2>Progress Analytics, Daily Pace, Dark Mode &amp; Arabic UI</h2>
+          <p>See your readiness clearly and switch language or theme in a single tap.</p>
+          <ul class="tut-list">
+            <li><strong>Mastery Score Donut:</strong> Weighted score (50% Studied, 100% Revised) with exact breakdown.</li>
+            <li><strong>Daily Study Pace:</strong> Automatically computes lectures/day needed to finish your First Pass and Full Revision before exam day.</li>
+            <li><strong>Weekly Bar Chart &amp; Subject Readiness:</strong> Highlights weeks with remaining work and sorts subjects needing focus first.</li>
+            <li><strong>Instant EN / AR &amp; Dark Mode:</strong> Tap <strong>AR/EN</strong> for full Arabic RTL UI (while keeping medical lecture titles intact), and tap the theme icon for System / Light / Dark.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٦ من ٨</span>
+          <h2>تحليلات التقدم، وتيرة الدراسة، الوضع الداكن واللغة العربية</h2>
+          <p>تابع جاهزيتك للاختبار بدقة وبدّل اللغة أو المظهر بلمسة واحدة.</p>
+          <ul class="tut-list">
+            <li><strong>نسبة الإتقان:</strong> مخطط دائري يحسب تقدمك الدقيق بين المحاضرات المدروسة والمُراجعة.</li>
+            <li><strong>الهدف اليومي للدراسة:</strong> يحسب تلقائياً عدد المحاضرات المطلوبة يومياً لإنهاء الدراسة الأولى والمراجعة الكاملة قبل الاختبار.</li>
+            <li><strong>مخطط الأسابيع وجاهزية المواد:</strong> يرتّب المواد الأقل إنجازاً أولاً لتعرف أين تركّز.</li>
+            <li><strong>عربي / إنجليزي والوضع الداكن:</strong> بدّل الواجهة للعربية الكاملة (RTL) دون ترجمة أسماء المحاضرات الطبية، وبدّل بين الفاتح والداكن.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 7. Android Home Screen Widget -->
+    <article class="tut-card" id="s7">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/07_android_widget.jpg" alt="Android Home Screen Widget" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 7 of 8</span>
+          <h2>Android Home Screen Widget</h2>
+          <p>Check your exam countdown, progress bar, and Today's Focus without even opening the app.</p>
+          <ul class="tut-list">
+            <li>Long-press any empty area on your Android home screen and tap <strong>Widgets</strong>.</li>
+            <li>Find <strong>Block Tracker</strong> and drag the widget onto your home screen.</li>
+            <li>Updates live whenever you change a lecture's status, flag a topic, update your exam date, or sync your Google Sheet.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٧ من ٨</span>
+          <h2>ويدجت الشاشة الرئيسية (أندرويد)</h2>
+          <p>شاهد العدّ التنازلي للاختبار ونسبة الإنجاز وتركيز اليوم مباشرة من شاشة هاتفك الرئيسية.</p>
+          <ul class="tut-list">
+            <li>اضغط مطوّلاً على مساحة فارغة في شاشة أندرويد الرئيسية ثم اختر <strong>Widgets / الأدوات</strong>.</li>
+            <li>ابحث عن <strong>Block Tracker</strong> واسحب الويدجت إلى الشاشة الرئيسية.</li>
+            <li>يتحدث الويدجت تلقائياً فور تعديل حالة أي محاضرة أو تمييزها أو مزامنة جدولك.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- 8. Search, Offline Backup & iPhone Install -->
+    <article class="tut-card reverse" id="s8">
+      <div class="tut-img-wrap">
+        <img class="tut-img" src="./previews/08_ios_search_backup.jpg" alt="Global Search, Backup and iOS Add to Home Screen" loading="lazy" />
+      </div>
+      <div>
+        <div class="lang-en">
+          <span class="tut-step-badge">Feature 8 of 8</span>
+          <h2>Global Search, Offline Backup &amp; Installing on iPhone (iOS)</h2>
+          <p>Find anything in milliseconds, protect your data with JSON backups, and install the WebApp full-screen on iPhone.</p>
+          <ul class="tut-list">
+            <li><strong>Global Search:</strong> Tap the search icon anywhere to match subjects, lectures, notes, materials, or type <code>flagged</code> / <code>high</code> / <code>مهم</code> for all flagged lectures.</li>
+            <li><strong>Backup &amp; Data:</strong> Tap the database icon on the Home top bar to <strong>Export Backup (.json)</strong>, <strong>Restore Backup</strong>, or <strong>Clear All Data</strong> for a fresh block.</li>
+            <li><strong>Install on iPhone:</strong> Open the WebApp in Safari → tap the <strong>Share</strong> button → tap <strong>Add to Home Screen</strong>. All data stays saved offline in IndexedDB.</li>
+          </ul>
+        </div>
+        <div class="lang-ar">
+          <span class="tut-step-badge">الميزة ٨ من ٨</span>
+          <h2>البحث الشامل، النسخ الاحتياطي وتثبيت التطبيق على آيفون</h2>
+          <p>ابحث في كل محتويات البلوك، واحفظ نسخة احتياطية لبياناتك، وثبّت التطبيق بملء الشاشة على آيفون.</p>
+          <ul class="tut-list">
+            <li><strong>البحث الشامل:</strong> ابحث في المواد والمحاضرات والملاحظات والملفات، أو اكتب <code>مهم</code> أو <code>flagged</code> لعرض جميع المحاضرات المميزة.</li>
+            <li><strong>النسخ الاحتياطي والبيانات:</strong> اضغط أيقونة قاعدة البيانات في أعلى الرئيسية لتصدير أو استعادة ملف <code>.json</code> أو مسح البيانات لبدء بلوك جديد.</li>
+            <li><strong>التثبيت على آيفون:</strong> افتح الرابط في Safari ← اضغط زر <strong>المشاركة</strong> ← <strong>إضافة إلى الشاشة الرئيسية</strong>. يعمل التطبيق بدون إنترنت ويحفظ بياناتك محلياً.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <footer class="creator-footer">
+      <span class="creator-footer-line"></span>
+      <span>Block Tracker • Nour Khaled</span>
+      <span class="creator-footer-line"></span>
+    </footer>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const langBtn = document.getElementById('tut-lang-btn');
+      const themeBtn = document.getElementById('tut-theme-btn');
+      const metaTheme = document.getElementById('meta-theme-color');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      let lang = localStorage.getItem('bt_tut_lang') || 'en';
+      let theme = localStorage.getItem('bt_tut_theme') || (prefersDark.matches ? 'dark' : 'light');
+
+      function apply() {
+        root.setAttribute('lang', lang);
+        root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        root.setAttribute('data-theme', theme);
+        langBtn.textContent = lang === 'ar' ? 'EN' : 'AR';
+        themeBtn.textContent = theme === 'dark' ? (lang === 'ar' ? 'فاتح' : 'Light') : (lang === 'ar' ? 'داكن' : 'Dark');
+        metaTheme.setAttribute('content', theme === 'dark' ? '#0E1415' : '#F6F9F8');
+      }
+
+      langBtn.addEventListener('click', () => {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('bt_tut_lang', lang);
+        apply();
+      });
+
+      themeBtn.addEventListener('click', () => {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('bt_tut_theme', theme);
+        apply();
+      });
+
+      // Lightbox zoom on screenshot tap
+      const lb = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      document.querySelectorAll('.tut-img').forEach((img) => {
+        img.addEventListener('click', () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lb.classList.remove('hidden');
+        });
+      });
+      lb.addEventListener('click', () => lb.classList.add('hidden'));
+
+      apply();
+    })();
+  </script>
+</body>
+</html>
