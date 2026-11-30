@@ -35,6 +35,8 @@ Mark every lecture as *not studied*, *studied*, or *revised*, flag high-yield to
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your Android phone.
 2. In Obtainium, tap **Add App** and paste this repo's URL: `https://github.com/TheAmun/Block-Tracker`
 3. Tap **Add**. Obtainium installs the app and updates it whenever a new release comes out.
+<img width="1402" height="399" alt="image" src="https://github.com/user-attachments/assets/f45c271a-c012-4337-b8d2-8c1d80afae30" />
+
 
 ## Use on iPhone / iPad (iOS WebApp)
 
